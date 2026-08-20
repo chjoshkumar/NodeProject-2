@@ -1,0 +1,68 @@
+name: Build, Upload, and Run MyApp
+
+on:
+  workflow_dispatch:
+
+jobs:
+  # Job 1: Build the Vite app and upload the output artifact
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: 'npm'
+          cache-dependency-path: 'myapp/package-lock.json'
+
+      - name: Install dependencies
+        working-directory: myapp
+        run: npm ci
+
+      - name: Build project
+        working-directory: myapp
+        run: npm run build
+
+      - name: Upload dist artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: myapp-dist
+          path: myapp/dist
+          retention-days: 7
+
+  # Job 2: Download the artifact and run/serve the application
+  run:
+    needs: build
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Download dist artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: myapp-dist
+          path: dist
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Run application & verify health
+        run: |
+          echo "Starting static web server to serve the downloaded build artifact..."
+          npx serve -s dist -l 3000 &
+          SERVER_PID=$!
+          
+          echo "Waiting for application to start..."
+          sleep 5
+          
+          echo "Testing application endpoint..."
+          curl -I http://localhost:3000
+          
+          echo "Application is running successfully!"
+          # Kill background server before completing the step
+          kill $SERVER_PID
