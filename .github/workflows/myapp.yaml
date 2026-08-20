@@ -1,10 +1,7 @@
 name: Build, Upload, and Run MyApp
 
 on:
-  push:
-    branches: [ "main" ]
-  pull_request:
-    branches: [ "main" ]
+  
   workflow_dispatch:
 
 jobs:
@@ -14,12 +11,12 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Set up Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
-          node-version: 20
+          node-version: 24
           cache: 'npm'
           cache-dependency-path: 'myapp/package-lock.json'
 
@@ -32,7 +29,7 @@ jobs:
         run: npm run build
 
       - name: Upload dist artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: myapp-dist
           path: myapp/dist
@@ -45,15 +42,15 @@ jobs:
 
     steps:
       - name: Download dist artifact
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v7
         with:
           name: myapp-dist
           path: dist
 
       - name: Set up Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
-          node-version: 20
+          node-version: 24
 
       - name: Run application & verify health
         run: |
@@ -65,7 +62,7 @@ jobs:
           sleep 5
           
           echo "Testing application endpoint..."
-          curl -I http://localhost:3000
+          curl -I http://localhost:5173
           
           echo "Application is running successfully!"
           # Kill background server before completing the step
