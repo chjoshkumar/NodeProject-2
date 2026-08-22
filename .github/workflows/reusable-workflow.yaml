@@ -1,0 +1,71 @@
+name: Reusable Node.js Build Workflow
+
+on:
+  workflow_call:
+    inputs:
+      node-version:
+        description: 'Version of Node.js to use'
+        required: false
+        default: '20'
+        type: string
+      working-directory:
+        description: 'Working directory for the application'
+        required: false
+        default: 'myapp'
+        type: string
+      artifact-name:
+        description: 'Name of the build artifact to upload'
+        required: false
+        default: 'dist'
+        type: string
+      run-lint:
+        description: 'Whether to run linting before building'
+        required: false
+        default: true
+        type: boolean
+    outputs:
+      build-status:
+        description: 'Outcome status of the build job'
+        value: ${{ jobs.build.outputs.status }}
+
+jobs:
+  build:
+    name: Reusable Build & Test Job
+    runs-on: ubuntu-latest
+    outputs:
+      status: ${{ steps.set-status.outputs.status }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ inputs.node-version }}
+          cache: 'npm'
+          cache-dependency-path: ${{ inputs.working-directory }}/package-lock.json
+
+      - name: Install dependencies
+        working-directory: ${{ inputs.working-directory }}
+        run: npm ci
+
+      - name: Run lint
+        if: ${{ inputs.run-lint }}
+        working-directory: ${{ inputs.working-directory }}
+        run: npm run lint
+
+      - name: Build Vite application
+        working-directory: ${{ inputs.working-directory }}
+        run: npm run build
+
+      - name: Upload dist artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ inputs.artifact-name }}
+          path: ${{ inputs.working-directory }}/dist
+          retention-days: 7
+
+      - name: Set output status
+        id: set-status
+        run: echo "status=success" >> $GITHUB_OUTPUT

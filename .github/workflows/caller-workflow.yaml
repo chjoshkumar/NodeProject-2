@@ -1,0 +1,33 @@
+name: Caller Workflow
+
+on:
+  workflow_dispatch:
+    inputs:
+      node-version:
+        description: 'Node.js version'
+        required: false
+        default: '20'
+      artifact-name:
+        description: 'Artifact name for build output'
+        required: false
+        default: 'myapp-dist'
+
+jobs:
+  call-reusable-workflow:
+    name: Run Reusable Build
+    uses: ./.github/workflows/reusable-workflow.yaml
+    with:
+      node-version: ${{ inputs.node-version || '20' }}
+      working-directory: 'myapp'
+      artifact-name: ${{ inputs.artifact-name || 'myapp-dist' }}
+      run-lint: true
+
+  post-build-job:
+    name: Post Build Step
+    needs: call-reusable-workflow
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verify build completion
+        run: |
+          echo "Reusable build workflow completed successfully!"
+          echo "Build status output: ${{ needs.call-reusable-workflow.outputs.build-status }}"
